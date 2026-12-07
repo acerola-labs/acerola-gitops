@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: acerola-reader-docs
+spec:
+  selector:
+    app.kubernetes.io/name: acerola-reader-docs
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

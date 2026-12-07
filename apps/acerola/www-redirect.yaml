@@ -1,0 +1,18 @@
+# www.acerola.app → https://acerola.app (301), como fazia o acerola.caddy. VirtualServer do NGINX Ingress
+# (F5), com o certificado pedido ao cert-manager pelo próprio recurso.
+apiVersion: k8s.nginx.org/v1
+kind: VirtualServer
+metadata:
+  name: acerola-www
+spec:
+  host: www.acerola.app
+  tls:
+    secret: acerola-www-tls
+    cert-manager:
+      cluster-issuer: letsencrypt
+  routes:
+    - path: /
+      action:
+        redirect:
+          url: https://acerola.app${request_uri}
+          code: 301

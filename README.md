@@ -16,13 +16,16 @@ repo do app ── tag de release ──▶ GitHub Actions ──▶ ghcr.io/ace
 
 | App | Imagem | Domínio | Porta | Saúde |
 |---|---|---|---|---|
-| [`acerola`](apps/acerola/) | `ghcr.io/acerola-labs/acerola` | `acerola.app` (e `www` → 301) | 3000 | `/` |
+| [`acerola`](apps/acerola/) | `ghcr.io/acerola-labs/acerola` | `acerola.app` | 3000 | `/` |
 | [`acerola-brand`](apps/acerola-brand/) | `ghcr.io/acerola-labs/acerola-brand` | `brand.acerola.app` | 3000 | `/` |
 | [`acerola-reader-docs`](apps/acerola-reader-docs/) | `ghcr.io/acerola-labs/acerola-reader-docs` | `docs.reader.acerola.app` | 3000 | `/` |
 | [`acerola-reader-relay`](apps/acerola-reader-relay/) | `ghcr.io/acerola-labs/acerola-reader-relay` | `relay.acerola.app` | 8080 | `/healthz` |
 | [`acerola-sync`](apps/acerola-sync/) | `ghcr.io/acerola-labs/acerola-sync-server` | `api.sync.acerola.app` | 3010 | `/health` |
 
 O Crew é app local e não roda aqui.
+
+O `www.acerola.app` não chega ao cluster: uma Redirect Rule da Cloudflare responde 301 para
+`https://acerola.app`, mantendo caminho e query (o registro `www` é `AAAA 100::` com proxy).
 
 Cada pasta em `apps/` é um Kustomize com `deployment.yaml`, `service.yaml`, `ingress.yaml` e o
 `kustomization.yaml`. A tag da imagem fica no `images` do `kustomization.yaml`. Todos rodam sem root, com o

@@ -1,0 +1,6 @@
+# O que a Application raiz (no vinicius-gpl/config) aplica: as Applications dos apps e o Image Updater.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - applications.yaml
+  - image-updater.yaml

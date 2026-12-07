@@ -29,7 +29,8 @@ O `www.acerola.app` não chega ao cluster: uma Redirect Rule da Cloudflare respo
 `https://acerola.app`, mantendo caminho e query (o registro `www` é `AAAA 100::` com proxy).
 
 Cada pasta em `apps/` é um Kustomize com `deployment.yaml`, `service.yaml`, `ingress.yaml` e o
-`kustomization.yaml`. A tag da imagem fica no `images` do `kustomization.yaml`. Todos rodam sem root, com o
+`kustomization.yaml`. O namespace `acerola` tem um `LimitRange` (`argocd/namespace.yaml`): container sem
+`limits` ganha 256Mi, e nenhum passa de 1Gi. A tag da imagem fica no `images` do `kustomization.yaml`. Todos rodam sem root, com o
 sistema de arquivos só leitura e com `requests`/`limits` de memória. O `acerola-sync` também tem o Postgres
 dele (`postgres.yaml`) e o backup diário (`backup.yaml`).
 
@@ -44,8 +45,9 @@ dele (`postgres.yaml`) e o backup diário (`backup.yaml`).
   3. O Argo CD aplica.
   4. Para voltar de versão, troque o `newTag` por PR.
 - **Só `X.Y.Z` vale:** as tags por arquitetura (`X.Y.Z-amd64`), de alpha e beta e de cache ficam de fora.
-- **Escrita do Image Updater:** usa uma deploy key com escrita **só neste repositório**. Ela fica no
-  Vault, e o ESO a entrega na Secret `argocd/git-creds`. A `main` aceita o push dessa chave, e o resto entra por PR (`develop` → `main`).
+- **Escrita do Image Updater:** usa um token fine-grained do GitHub com escrita **só neste repositório**,
+  por HTTPS. Ele fica no Vault (`secret/platform/argocd-image-updater`), e o ESO o entrega na Secret
+  `argocd/git-creds`. O token expira: renove no GitHub e grave o novo no Vault. A `main` aceita o push dessa chave, e o resto entra por PR (`develop` → `main`).
 - **TLS:** cert-manager (ClusterIssuer `letsencrypt`, DNS-01 na Cloudflare). O token da Cloudflare do cluster
   precisa da zona `acerola.app`.
 

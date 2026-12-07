@@ -1,0 +1,25 @@
+# O namespace dos apps, com o LimitRange: container sem limits ganha 256Mi, e nenhum passa de 1Gi. As
+# Applications também criam o namespace (CreateNamespace), mas o dono é este arquivo.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: acerola
+  annotations:
+    # Tirar este arquivo não apaga o namespace (e tudo o que está nele).
+    argocd.argoproj.io/sync-options: Delete=false
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: limits
+  namespace: acerola
+spec:
+  limits:
+    - type: Container
+      default:
+        memory: 256Mi
+      defaultRequest:
+        cpu: 10m
+        memory: 64Mi
+      max:
+        memory: 1Gi

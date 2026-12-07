@@ -3,8 +3,9 @@
 # o commit e faz o deploy.
 #
 # - Só X.Y.Z: as tags por arquitetura (X.Y.Z-amd64), as de alpha/beta (X.Y.Z-alpha) e as de cache ficam de fora.
-# - Escrita com a deploy key da Secret argocd/git-creds (sshPrivateKey, do Vault pelo ESO), com escrita só aqui.
-#   A main deste repositório aceita o push dessa chave; o resto entra por PR, como sempre.
+# - Escrita por HTTPS com a Secret argocd/git-creds (username e password: um token fine-grained do GitHub com
+#   escrita só neste repositório), que vem do Vault pelo External Secrets. A main aceita o push desse token;
+#   o resto entra por PR, como sempre.
 apiVersion: argocd-image-updater.argoproj.io/v1alpha1
 kind: ImageUpdater
 metadata:
@@ -17,7 +18,7 @@ spec:
   writeBackConfig:
     method: "git:secret:argocd/git-creds"
     gitConfig:
-      repository: "git@github.com:acerola-labs/acerola-gitops.git"
+      repository: "https://github.com/acerola-labs/acerola-gitops.git"
       branch: main
       writeBackTarget: kustomization
   applicationRefs:

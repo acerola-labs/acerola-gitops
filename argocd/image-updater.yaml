@@ -3,7 +3,7 @@
 # o commit e faz o deploy.
 #
 # - Só X.Y.Z: as tags por arquitetura (X.Y.Z-amd64), as de alpha/beta (X.Y.Z-alpha) e as de cache ficam de fora.
-# - Escrita com a deploy key da Secret argocd/git-creds (sshPrivateKey), com permissão de escrita só aqui.
+# - Escrita com a deploy key da Secret argocd/git-creds (sshPrivateKey, do Vault pelo ESO), com escrita só aqui.
 #   A main deste repositório aceita o push dessa chave; o resto entra por PR, como sempre.
 apiVersion: argocd-image-updater.argoproj.io/v1alpha1
 kind: ImageUpdater

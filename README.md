@@ -1,7 +1,8 @@
 # acerola-gitops
 
 Manifests Kubernetes dos apps Acerola, aplicados pelo Argo CD no k3s do hetzner. Os repositórios de código
-só publicam a imagem no GHCR. Tudo o que é de servidor fica aqui: deploy, domínio, banco, segredos e backup.
+só publicam a imagem no GHCR. Tudo o que é de servidor fica aqui: deploy, domínio, banco e backup. Os
+segredos ficam no Vault, e aqui fica só qual segredo cada app recebe.
 
 ```
 repo do app ── tag de release ──▶ GitHub Actions ──▶ ghcr.io/acerola-labs/<imagem>:X.Y.Z
@@ -33,40 +34,53 @@ dele (`postgres.yaml`) e o backup diário (`backup.yaml`).
 
 - **[`argocd/`](argocd/):** uma Application por app (`applications.yaml`) e o `ImageUpdater`
   (`image-updater.yaml`). A Application raiz que aplica esta pasta fica no `vinicius-gpl/config`, que é quem
-  instala o k3s, o Argo CD, o Image Updater e o Sealed Secrets.
+  instala o k3s, o Argo CD, o Image Updater, o Vault e o External Secrets Operator.
 - **Versão nova:**
   1. Uma tag de release no repositório do app publica `X.Y.Z` no GHCR.
   2. O Image Updater vê a tag e grava o `newTag` no `kustomization.yaml` do app, com um commit na `main`.
   3. O Argo CD aplica.
   4. Para voltar de versão, troque o `newTag` por PR.
 - **Só `X.Y.Z` vale:** as tags por arquitetura (`X.Y.Z-amd64`), de alpha e beta e de cache ficam de fora.
-- **Escrita do Image Updater:** usa uma deploy key com escrita **só neste repositório**, na Secret
-  `argocd/git-creds`. A `main` aceita o push dessa chave, e o resto entra por PR (`develop` → `main`).
+- **Escrita do Image Updater:** usa uma deploy key com escrita **só neste repositório**. Ela fica no
+  Vault, e o ESO a entrega na Secret `argocd/git-creds`. A `main` aceita o push dessa chave, e o resto entra por PR (`develop` → `main`).
 - **TLS:** cert-manager (ClusterIssuer `letsencrypt`, DNS-01 na Cloudflare). O token da Cloudflare do cluster
   precisa da zona `acerola.app`.
 
 ## Segredos
 
-Nenhum valor vai para o git em texto. O que entra é o `SealedSecret`, que só o controller do cluster abre:
+**As imagens não sabem que o Vault existe.** Cada app só lê variáveis de ambiente, as mesmas que o `.env` do
+`compose.yml` dá quando roda local. Quem busca no Vault é o External Secrets Operator (ESO), do lado do
+cluster:
 
-```bash
-cp secrets/acerola-sync.env.example secrets/acerola-sync.env   # preencher (secrets/*.env está no .gitignore)
-scripts/seal.sh acerola-sync acerola-sync secrets/acerola-sync.env
+```
+Vault  secret/acerola/<app>  ──ESO──▶  Secret <app>  ──envFrom──▶  variáveis do container
 ```
 
-O script gera `apps/<app>/<secret>.sealed.yaml` e lista o arquivo no `kustomization.yaml`. Ele precisa de
-`kubectl` e `kubeseal` apontando para o cluster.
+- Cada app com segredo tem um `external-secret.yaml`. Ele diz qual caminho do Vault vira qual Secret. As
+  chaves do caminho viram os nomes das variáveis, e o git só guarda essa ligação, nenhum valor.
+- O `ClusterSecretStore` `vault`, que diz como o ESO entra no Vault (login Kubernetes, KV v2 em `secret/`),
+  é da plataforma e fica no `vinicius-gpl/config`.
+- Para gravar ou trocar um valor, pela VPN:
 
-| Secret | App | Chaves |
-|---|---|---|
-| `acerola-reader-docs` | acerola-reader-docs | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (R2 só leitura) |
-| `acerola-reader-relay` | acerola-reader-relay | `RELAY_TOKEN` (opcional) |
-| `acerola-sync` | acerola-sync | `DATABASE_URL`, `ENCRYPTION_KEY`, `ANILIST_CLIENT_ID`, `ALLOWED_ANILIST_USER_ID` |
-| `acerola-sync-postgres` | acerola-sync | `POSTGRES_PASSWORD` |
-| `acerola-sync-backup` | acerola-sync | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `BACKUP_BUCKET` |
+  ```bash
+  vault kv put secret/acerola/sync ENCRYPTION_KEY=… ANILIST_CLIENT_ID=… ALLOWED_ANILIST_USER_ID=…
+  ```
 
-O `ENCRYPTION_KEY` do sync tem que ser o mesmo de hoje: é ele que abre os tokens do AniList já gravados no
-banco.
+  O ESO atualiza a Secret em até 1 h (`refreshInterval`). Variável de ambiente não muda num pod que já
+  está rodando, então depois disso rode `kubectl -n acerola rollout restart deployment/<app>`.
+
+| Caminho no Vault | Secret | App | Chaves |
+|---|---|---|---|
+| `acerola/reader-docs` | `acerola-reader-docs` | acerola-reader-docs | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (R2 só leitura) |
+| `acerola/sync` | `acerola-sync` | acerola-sync | `ENCRYPTION_KEY`, `ANILIST_CLIENT_ID`, `ALLOWED_ANILIST_USER_ID` |
+| `acerola/sync-postgres` | `acerola-sync-postgres` | acerola-sync | `POSTGRES_PASSWORD` |
+| `acerola/sync-backup` | `acerola-sync-backup` | acerola-sync | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `BACKUP_BUCKET` |
+
+- **A senha do Postgres fica num lugar só** (`acerola/sync-postgres`). O `DATABASE_URL` do server é montado
+  pelo ESO a partir dela.
+- **O `ENCRYPTION_KEY` do sync tem que ser o de hoje:** é ele que abre os tokens do AniList já gravados.
+- **hub, brand e relay não têm segredo.** O relay é aberto a qualquer cliente (`access = everyone`), porque
+  os apps não mandam token.
 
 ## Migrar o banco do Sync
 

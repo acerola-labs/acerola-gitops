@@ -1,6 +1,6 @@
 # O Postgres do Acerola Sync: um só banco (acerola_sync), só para o server. Dados no PVC local-path do k3s,
 # preso ao nó: o backup diário vai para fora dele (backup.yaml). A senha fica na Secret acerola-sync-postgres
-# (scripts/seal.sh); a mesma senha vai dentro do DATABASE_URL da Secret acerola-sync.
+# (do Vault, external-secret.yaml), que também monta o DATABASE_URL da Secret acerola-sync com ela.
 #
 # Migração do Postgres antigo (container do config no hetzner): pg_dump -Fc do acerola_sync lá e
 # pg_restore aqui, com o server parado (README.md, "Migrar o banco").

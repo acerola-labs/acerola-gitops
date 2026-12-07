@@ -36,7 +36,7 @@ spec:
               value: "https://f9b15349d71e7ce46b8c2061fc4da310.r2.cloudflarestorage.com"
             - name: R2_BUCKET
               value: "acerola-reader"
-          # R2_ACCESS_KEY_ID e R2_SECRET_ACCESS_KEY (só leitura): Secret acerola-reader-docs (scripts/seal.sh).
+          # R2_ACCESS_KEY_ID e R2_SECRET_ACCESS_KEY (só leitura): Secret acerola-reader-docs, do Vault.
           envFrom:
             - secretRef:
                 name: acerola-reader-docs

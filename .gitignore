@@ -1,3 +1,0 @@
-# Valores dos Secrets, só locais: o que vai para o git é o SealedSecret (scripts/seal.sh).
-secrets/*.env
-!secrets/*.env.example

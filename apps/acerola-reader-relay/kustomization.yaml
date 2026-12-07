@@ -1,5 +1,4 @@
 # O relay iroh do Acerola Reader: WebSocket em /relay, atrás do Ingress (TLS lá; QUIC desligado).
-# Os Secrets saem do scripts/seal.sh (SealedSecret), que também os lista aqui.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: acerola

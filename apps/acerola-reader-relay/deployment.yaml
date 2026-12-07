@@ -1,4 +1,6 @@
-# O relay iroh do Acerola Reader: WebSocket em /relay, atrás do Ingress (TLS lá; QUIC desligado).
+# O relay iroh do Acerola Reader: WebSocket em /relay, atrás do Ingress (TLS lá; QUIC desligado). Aberto
+# para qualquer cliente (access = everyone no relay.toml da imagem): os apps não mandam token, então não
+# tem segredo.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -28,14 +30,6 @@ spec:
           ports:
             - name: http
               containerPort: 8080
-          # Opcional: com o token, o relay pede esse bearer aos clientes (Secret acerola-reader-relay).
-          env:
-            - name: IROH_RELAY_HTTP_BEARER_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: acerola-reader-relay
-                  key: RELAY_TOKEN
-                  optional: true
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

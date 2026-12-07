@@ -1,7 +1,7 @@
 # Backup diário do banco do Acerola Sync, para fora do nó: pg_dump (formato custom) num volume temporário e
 # envio para o R2 em s3://$BACKUP_BUCKET/acerola-sync/<data>.dump. A retenção é uma regra de lifecycle no
 # bucket (ex.: apagar com mais de 30 dias). Credenciais, endpoint e bucket: Secret acerola-sync-backup
-# (scripts/seal.sh). Restaurar: README.md, "Backup".
+# (do Vault, external-secret.yaml). Restaurar: README.md, "Backup".
 apiVersion: batch/v1
 kind: CronJob
 metadata:

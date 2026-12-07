@@ -1,5 +1,5 @@
 # O site de docs do Acerola Reader (SvelteKit no Node). Lê os APKs do bucket R2 pela API S3.
-# Os Secrets saem do scripts/seal.sh (SealedSecret), que também os lista aqui.
+# Os Secrets vêm do Vault pelo External Secrets Operator (external-secret.yaml).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: acerola
@@ -10,6 +10,7 @@ resources:
   - deployment.yaml
   - service.yaml
   - ingress.yaml
+  - external-secret.yaml
 # O Image Updater troca o newTag a cada release (argocd/image-updater.yaml).
 images:
   - name: ghcr.io/acerola-labs/acerola-reader-docs

@@ -34,7 +34,7 @@ spec:
             - name: RUST_LOG
               value: "info"
           # DATABASE_URL, ENCRYPTION_KEY, ANILIST_CLIENT_ID e ALLOWED_ANILIST_USER_ID: Secret acerola-sync
-          # (scripts/seal.sh). As migrações rodam na subida.
+          # (do Vault, external-secret.yaml). As migrações rodam na subida.
           envFrom:
             - secretRef:
                 name: acerola-sync

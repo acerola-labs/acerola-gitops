@@ -1,0 +1,62 @@
+# A API do Acerola Sync (Rust/axum), com o Postgres dela (postgres.yaml) e o backup diário (backup.yaml).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: acerola-sync
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: acerola-sync
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: acerola-sync
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: acerola-sync
+          # A tag vem do kustomization.yaml (images), que o Image Updater atualiza.
+          image: ghcr.io/acerola-labs/acerola-sync-server
+          ports:
+            - name: http
+              containerPort: 3010
+          env:
+            - name: SERVER_PORT
+              value: "3010"
+            - name: RUST_LOG
+              value: "info"
+          # DATABASE_URL, ENCRYPTION_KEY, ANILIST_CLIENT_ID e ALLOWED_ANILIST_USER_ID: Secret acerola-sync
+          # (scripts/seal.sh). As migrações rodam na subida.
+          envFrom:
+            - secretRef:
+                name: acerola-sync
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi

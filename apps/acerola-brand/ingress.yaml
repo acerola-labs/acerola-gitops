@@ -1,0 +1,25 @@
+# Público, com TLS do cert-manager (ClusterIssuer letsencrypt, DNS-01 na Cloudflare: o token precisa da
+# zona acerola.app).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: acerola-brand
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - brand.acerola.app
+      secretName: acerola-brand-tls
+  rules:
+    - host: brand.acerola.app
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: acerola-brand
+                port:
+                  name: http

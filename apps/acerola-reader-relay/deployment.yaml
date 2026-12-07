@@ -1,0 +1,54 @@
+# O relay iroh do Acerola Reader: WebSocket em /relay, atrás do Ingress (TLS lá; QUIC desligado). Aberto
+# para qualquer cliente (access = everyone no relay.toml da imagem): os apps não mandam token, então não
+# tem segredo.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: acerola-reader-relay
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: acerola-reader-relay
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: acerola-reader-relay
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: acerola-reader-relay
+          # A tag vem do kustomization.yaml (images), que o Image Updater atualiza.
+          image: ghcr.io/acerola-labs/acerola-reader-relay
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi

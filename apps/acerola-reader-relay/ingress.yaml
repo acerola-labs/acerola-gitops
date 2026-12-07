@@ -1,0 +1,29 @@
+# Público, com TLS do cert-manager (ClusterIssuer letsencrypt, DNS-01 na Cloudflare: o token precisa da
+# zona acerola.app).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: acerola-reader-relay
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+    # WebSocket de longa duração em /relay.
+    nginx.org/websocket-services: "acerola-reader-relay"
+    nginx.org/proxy-read-timeout: "3600s"
+    nginx.org/proxy-send-timeout: "3600s"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - relay.acerola.app
+      secretName: acerola-reader-relay-tls
+  rules:
+    - host: relay.acerola.app
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: acerola-reader-relay
+                port:
+                  name: http

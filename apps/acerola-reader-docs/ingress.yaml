@@ -1,0 +1,25 @@
+# Público, com TLS do cert-manager (ClusterIssuer letsencrypt, DNS-01 na Cloudflare: o token precisa da
+# zona acerola.app).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: acerola-reader-docs
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - docs.reader.acerola.app
+      secretName: acerola-reader-docs-tls
+  rules:
+    - host: docs.reader.acerola.app
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: acerola-reader-docs
+                port:
+                  name: http

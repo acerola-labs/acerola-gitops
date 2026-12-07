@@ -1,0 +1,19 @@
+# A API do Acerola Sync (Rust/axum), com o Postgres dela (postgres.yaml) e o backup diário (backup.yaml).
+# Os Secrets vêm do Vault pelo External Secrets Operator (external-secret.yaml).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: acerola
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: acerola
+resources:
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+  - external-secret.yaml
+  - postgres.yaml
+  - backup.yaml
+# O Image Updater troca o newTag a cada release (argocd/image-updater.yaml).
+images:
+  - name: ghcr.io/acerola-labs/acerola-sync-server
+    newTag: 1.6.1

@@ -1,0 +1,71 @@
+# O site de docs do Acerola Reader (SvelteKit no Node). Lê os APKs do bucket R2 pela API S3.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: acerola-reader-docs
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: acerola-reader-docs
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: acerola-reader-docs
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: acerola-reader-docs
+          # A tag vem do kustomization.yaml (images), que o Image Updater atualiza.
+          image: ghcr.io/acerola-labs/acerola-reader-docs
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: ORIGIN
+              value: "https://docs.reader.acerola.app"
+            # Bucket R2 dos APKs, pela API S3 (o id da conta não é segredo).
+            - name: R2_ENDPOINT
+              value: "https://f9b15349d71e7ce46b8c2061fc4da310.r2.cloudflarestorage.com"
+            - name: R2_BUCKET
+              value: "acerola-reader"
+          # R2_ACCESS_KEY_ID e R2_SECRET_ACCESS_KEY (só leitura): Secret acerola-reader-docs, do Vault.
+          envFrom:
+            - secretRef:
+                name: acerola-reader-docs
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

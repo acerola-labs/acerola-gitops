@@ -1,0 +1,91 @@
+# Backup diário do banco do Acerola Sync, para fora do nó: pg_dump (formato custom) num volume temporário e
+# envio para o R2 em s3://$BACKUP_BUCKET/acerola-sync/<data>.dump. A retenção é uma regra de lifecycle no
+# bucket (ex.: apagar com mais de 30 dias). Credenciais, endpoint e bucket: Secret acerola-sync-backup
+# (do Vault, external-secret.yaml). Restaurar: README.md, "Backup".
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: acerola-sync-backup
+spec:
+  schedule: "30 3 * * *"
+  timeZone: "America/Sao_Paulo"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            runAsGroup: 70
+            fsGroup: 70
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: dump
+              image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+              command: ["sh", "-c"]
+              args:
+                - pg_dump -h acerola-sync-postgres -U acerola_sync -d acerola_sync -Fc -f /backup/acerola-sync.dump
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: acerola-sync-postgres
+                      key: POSTGRES_PASSWORD
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                limits:
+                  memory: 128Mi
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          containers:
+            - name: upload
+              image: amazon/aws-cli:2.43.3@sha256:60216609894490414bd7b7e59738bd5fccbc885d131dd2d862c704766307c25d
+              command: ["sh", "-c"]
+              args:
+                - >-
+                  aws s3 cp /backup/acerola-sync.dump
+                  "s3://$BACKUP_BUCKET/acerola-sync/$(date -u +%Y-%m-%d).dump"
+                  --endpoint-url "$R2_ENDPOINT"
+              env:
+                - name: AWS_DEFAULT_REGION
+                  value: auto
+                # O R2 recusa os checksums que o AWS CLI novo manda por padrão.
+                - name: AWS_REQUEST_CHECKSUM_CALCULATION
+                  value: WHEN_REQUIRED
+                - name: AWS_RESPONSE_CHECKSUM_VALIDATION
+                  value: WHEN_REQUIRED
+                - name: HOME
+                  value: /tmp
+              # AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, R2_ENDPOINT e BACKUP_BUCKET
+              envFrom:
+                - secretRef:
+                    name: acerola-sync-backup
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: backup
+              emptyDir:
+                sizeLimit: 1Gi
+            - name: tmp
+              emptyDir: {}

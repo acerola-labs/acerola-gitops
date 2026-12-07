@@ -1,0 +1,107 @@
+# Uma Application do Argo CD por app, todas lendo este repositório na main. A Application raiz que aplica
+# esta pasta fica no repositório de infraestrutura (vinicius-gpl/config, configuration/apps/argocd/apps/).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: acerola
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/acerola-labs/acerola-gitops.git
+    targetRevision: main
+    path: apps/acerola
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: acerola
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: acerola-brand
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/acerola-labs/acerola-gitops.git
+    targetRevision: main
+    path: apps/acerola-brand
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: acerola
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: acerola-reader-docs
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/acerola-labs/acerola-gitops.git
+    targetRevision: main
+    path: apps/acerola-reader-docs
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: acerola
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: acerola-reader-relay
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/acerola-labs/acerola-gitops.git
+    targetRevision: main
+    path: apps/acerola-reader-relay
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: acerola
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: acerola-sync
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/acerola-labs/acerola-gitops.git
+    targetRevision: main
+    path: apps/acerola-sync
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: acerola
+  syncPolicy:
+    automated:
+      # Sem prune no app com banco: apagar um manifesto por engano não pode levar o StatefulSet junto.
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

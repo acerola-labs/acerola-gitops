@@ -1,0 +1,8 @@
+# O que a Application raiz (no vinicius-gpl/config) aplica: o namespace acerola com o LimitRange, as
+# Applications dos apps e o Image Updater.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - applications.yaml
+  - image-updater.yaml

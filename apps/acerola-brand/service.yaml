@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: acerola-brand
+spec:
+  selector:
+    app.kubernetes.io/name: acerola-brand
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

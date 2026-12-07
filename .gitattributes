@@ -1,0 +1,2 @@
+# LF em tudo: os manifests e o seal.sh rodam em Linux (CRLF quebra o script).
+* text=auto eol=lf

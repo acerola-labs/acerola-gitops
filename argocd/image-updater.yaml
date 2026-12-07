@@ -1,0 +1,44 @@
+# O Image Updater olha o GHCR de cada app e, quando sai uma versão X.Y.Z nova (a tag de release do canal
+# prod), grava o newTag no kustomization.yaml do app, com um commit na main deste repositório. O Argo CD vê
+# o commit e faz o deploy.
+#
+# - Só X.Y.Z: as tags por arquitetura (X.Y.Z-amd64), as de alpha/beta (X.Y.Z-alpha) e as de cache ficam de fora.
+# - Escrita por HTTPS com a Secret argocd/git-creds (username e password: um token fine-grained do GitHub com
+#   escrita só neste repositório), que vem do Vault pelo External Secrets. A main aceita o push desse token;
+#   o resto entra por PR, como sempre.
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+kind: ImageUpdater
+metadata:
+  name: acerola
+  namespace: argocd
+spec:
+  commonUpdateSettings:
+    updateStrategy: semver
+    allowTags: "regexp:^[0-9]+\\.[0-9]+\\.[0-9]+$"
+  writeBackConfig:
+    method: "git:secret:argocd/git-creds"
+    gitConfig:
+      repository: "https://github.com/acerola-labs/acerola-gitops.git"
+      branch: main
+      writeBackTarget: kustomization
+  applicationRefs:
+    - namePattern: acerola
+      images:
+        - alias: web
+          imageName: ghcr.io/acerola-labs/acerola
+    - namePattern: acerola-brand
+      images:
+        - alias: web
+          imageName: ghcr.io/acerola-labs/acerola-brand
+    - namePattern: acerola-reader-docs
+      images:
+        - alias: web
+          imageName: ghcr.io/acerola-labs/acerola-reader-docs
+    - namePattern: acerola-reader-relay
+      images:
+        - alias: relay
+          imageName: ghcr.io/acerola-labs/acerola-reader-relay
+    - namePattern: acerola-sync
+      images:
+        - alias: server
+          imageName: ghcr.io/acerola-labs/acerola-sync-server

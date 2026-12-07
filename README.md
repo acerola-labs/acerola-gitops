@@ -58,7 +58,7 @@ dele (`postgres.yaml`) e o backup diário (`backup.yaml`).
 cluster:
 
 ```
-Vault  secret/acerola/<app>  ──ESO──▶  Secret <app>  ──envFrom──▶  variáveis do container
+Vault  secret/acerola/<app>/<peça>  ──ESO──▶  Secret  ──envFrom──▶  variáveis do container
 ```
 
 - Cada app com segredo tem um `external-secret.yaml`. Ele diz qual caminho do Vault vira qual Secret. As
@@ -68,7 +68,7 @@ Vault  secret/acerola/<app>  ──ESO──▶  Secret <app>  ──envFrom─�
 - Para gravar ou trocar um valor, pela VPN:
 
   ```bash
-  vault kv put secret/acerola/sync ENCRYPTION_KEY=… ANILIST_CLIENT_ID=… ALLOWED_ANILIST_USER_ID=…
+  vault kv put secret/acerola/sync/server ENCRYPTION_KEY=… ANILIST_CLIENT_ID=… ALLOWED_ANILIST_USER_ID=…
   ```
 
   O ESO atualiza a Secret em até 1 h (`refreshInterval`). Variável de ambiente não muda num pod que já
@@ -76,12 +76,12 @@ Vault  secret/acerola/<app>  ──ESO──▶  Secret <app>  ──envFrom─�
 
 | Caminho no Vault | Secret | App | Chaves |
 |---|---|---|---|
-| `acerola/reader-docs` | `acerola-reader-docs` | acerola-reader-docs | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (R2 só leitura) |
-| `acerola/sync` | `acerola-sync` | acerola-sync | `ENCRYPTION_KEY`, `ANILIST_CLIENT_ID`, `ALLOWED_ANILIST_USER_ID` |
-| `acerola/sync-postgres` | `acerola-sync-postgres` | acerola-sync | `POSTGRES_PASSWORD` |
-| `acerola/sync-backup` | `acerola-sync-backup` | acerola-sync | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `BACKUP_BUCKET` |
+| `acerola/reader/docs` | `acerola-reader-docs` | acerola-reader-docs | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (R2 só leitura) |
+| `acerola/sync/server` | `acerola-sync` | acerola-sync | `ENCRYPTION_KEY`, `ANILIST_CLIENT_ID`, `ALLOWED_ANILIST_USER_ID` |
+| `acerola/sync/postgres` | `acerola-sync-postgres` | acerola-sync | `POSTGRES_PASSWORD` |
+| `acerola/sync/backup` | `acerola-sync-backup` | acerola-sync | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `BACKUP_BUCKET` |
 
-- **A senha do Postgres fica num lugar só** (`acerola/sync-postgres`). O `DATABASE_URL` do server é montado
+- **A senha do Postgres fica num lugar só** (`acerola/sync/postgres`). O `DATABASE_URL` do server é montado
   pelo ESO a partir dela.
 - **O `ENCRYPTION_KEY` do sync tem que ser o de hoje:** é ele que abre os tokens do AniList já gravados.
 - **hub, brand e relay não têm segredo.** O relay é aberto a qualquer cliente (`access = everyone`), porque

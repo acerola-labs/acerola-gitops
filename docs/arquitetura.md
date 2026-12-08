@@ -6,39 +6,68 @@ ficam os segredos. O como fazer de cada app está no [README](../README.md).
 ## Visão geral
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "IBM Plex Sans, Segoe UI, sans-serif", "fontSize": "14px", "lineColor": "#6d7772", "primaryTextColor": "#1d2421", "clusterBkg": "transparent", "clusterBorder": "#8a8880", "titleColor": "#6d7772", "edgeLabelBackground": "#f6f7f5"}}}%%
 flowchart LR
-  user([Usuários]) -->|DNS only| cf[Cloudflare DNS]
-  you([Você]) -.->|VPN NetBird| nb
+  user(["<b>Usuários</b><br/>internet"]):::ext
+  you(["<b>Você</b><br/>PC na VPN"]):::vpn
+  cf["<b>Cloudflare DNS</b><br/>DNS only"]:::ext
 
-  subgraph oracle[Oracle · vivy]
-    nb[NetBird server]
-    caddy[Caddy de borda]
+  subgraph oracle[" Oracle · vivy "]
+    nb["<b>NetBird server</b><br/>VPN 100.96.0.0/16"]:::vpn
+    caddy["<b>Caddy de borda</b>"]:::ext
   end
 
-  subgraph hetzner[Hetzner · nostradamus · k3s]
-    nginx[NGINX Ingress<br/>+ cert-manager]
-    argo[Argo CD<br/>+ Image Updater]
-    vault[Vault + ESO]
-    zot[zot<br/>espelho do GHCR]
-    apps[namespace acerola]
+  subgraph hetzner[" Hetzner · nostradamus · k3s · 3,5 GB "]
+    direction TB
+    nginx["<b>NGINX Ingress</b><br/>+ cert-manager · 80/443"]:::k8s
+    subgraph plat[" plataforma "]
+      argo["<b>Argo CD</b>"]:::k8s
+      iu["<b>Image Updater</b>"]:::k8s
+      vault[("<b>Vault</b> + ESO")]:::vault
+      zot[("<b>zot</b><br/>espelho do GHCR")]:::k8s
+      hl["<b>Headlamp</b>"]:::k8s
+    end
+    subgraph ns[" namespace acerola "]
+      hub["hub"]:::k8s
+      brand["brand"]:::k8s
+      docs["reader-docs"]:::k8s
+      relay["reader-relay"]:::k8s
+      sync["sync-server"]:::k8s
+      pg[("Postgres")]:::vault
+    end
   end
 
-  subgraph github[GitHub]
-    code[repos dos apps]
-    actions[Actions]
-    ghcr[GHCR]
-    gitops[acerola-gitops]
-    config[vinicius-gpl/config]
+  subgraph github[" GitHub "]
+    code["<b>repos dos apps</b>"]:::git
+    actions["<b>Actions</b>"]:::git
+    ghcr[("<b>GHCR</b>")]:::git
+    gitops["<b>acerola-gitops</b>"]:::git
+    config["<b>config</b>"]:::git
   end
 
-  cf -->|*.acerola.app| nginx --> apps
-  nb -.->|admin: *.nostradamus| hetzner
+  r2[("<b>Cloudflare R2</b><br/>backups")]:::ext
+
+  user --> cf -->|*.acerola.app| nginx --> ns
+  you -.->|VPN| nb -.->|painéis *.nostradamus| nginx
   code -->|tag| actions --> ghcr
-  ghcr -->|pull| zot --> apps
-  gitops -->|webhook| argo
-  config -->|webhook| argo
-  argo --> apps
-  vault -->|Secret| apps
+  ghcr == "package" ==> iu
+  ghcr -->|pull| zot --> ns
+  iu --> gitops
+  gitops == "push" ==> argo
+  config == "push" ==> argo
+  argo --> ns
+  vault -->|Secret| ns
+  pg -.->|backup 03:30| r2
+  classDef ext fill:#ecebe6,stroke:#8a8880,color:#3f3e3a,stroke-width:1.5px
+  classDef git fill:#ecebfd,stroke:#5a50c0,color:#3a3290,stroke-width:1.5px
+  classDef k8s fill:#e2f3ec,stroke:#1a7a5e,color:#0d4f3c,stroke-width:1.5px
+  classDef vault fill:#fdf3d8,stroke:#a8740a,color:#6b4700,stroke-width:1.5px
+  classDef vpn fill:#e4eefb,stroke:#2f64b3,color:#1d4683,stroke-width:1.5px
+  style oracle fill:transparent,stroke:#8a8880,stroke-dasharray:6 4
+  style hetzner fill:transparent,stroke:#1a7a5e,stroke-dasharray:6 4
+  style plat fill:transparent,stroke:#1a7a5e
+  style ns fill:transparent,stroke:#1a7a5e
+  style github fill:transparent,stroke:#5a50c0,stroke-dasharray:6 4
 ```
 
 - **Hetzner** roda tudo do Acerola num k3s de um nó (3,5 GB, sem Docker).
@@ -51,27 +80,41 @@ flowchart LR
 Exemplo com o hub indo de `0.6.0` para `0.7.0`. Você só cria a tag. Ninguém edita manifest na mão.
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "IBM Plex Sans, Segoe UI, sans-serif", "fontSize": "14px", "lineColor": "#6d7772", "primaryTextColor": "#1d2421", "clusterBkg": "transparent", "clusterBorder": "#8a8880", "titleColor": "#6d7772", "edgeLabelBackground": "#f6f7f5"}}}%%
 sequenceDiagram
   autonumber
   actor V as Você
-  participant A as Actions
-  participant G as GHCR
-  participant IU as Image Updater
-  participant GO as acerola-gitops
-  participant AR as Argo CD
-  participant C as containerd
-  participant Z as zot
+  box rgba(90,80,192,0.10) GitHub
+    participant A as Actions
+    participant G as GHCR
+    participant GO as acerola-gitops
+  end
+  box rgba(26,122,94,0.10) k3s · Hetzner
+    participant IU as Image Updater
+    participant AR as Argo CD
+    participant C as containerd
+    participant Z as zot
+  end
 
   V->>A: tag v0.7.0
-  A->>G: push :0.7.0 (amd64 + arm64)
-  G->>IU: webhook package: 0.7.0 (na hora)
-  IU->>GO: commit newTag 0.6.0 → 0.7.0 (main)
-  GO->>AR: webhook do push (na hora)
-  AR->>C: Deployment com :0.7.0
-  C->>Z: pull ghcr.io/acerola-labs/acerola:0.7.0
-  Z->>G: não tenho: busco
-  G-->>Z: imagem (o zot guarda)
-  Z-->>C: imagem
+  rect rgba(90,80,192,0.08)
+    Note over A,G: build (5–15 min)
+    A->>G: push 0.7.0-amd64, 0.7.0-arm64, 0.7.0
+  end
+  rect rgba(26,122,94,0.08)
+    Note over G,AR: segundos
+    G-)IU: webhook package · 0.7.0
+    IU->>GO: commit newTag 0.6.0 → 0.7.0
+    GO-)AR: webhook push
+    AR->>C: Deployment com 0.7.0
+  end
+  rect rgba(168,116,10,0.08)
+    Note over C,Z: imagem
+    C->>Z: pull ghcr.io/acerola-labs/acerola:0.7.0
+    Z->>G: não tenho: busco
+    G-->>Z: imagem (o zot guarda)
+    Z-->>C: imagem
+  end
   Note over C: pod novo pronto, o antigo sai
 ```
 
@@ -107,12 +150,24 @@ Vault (`platform/image-updater/webhook`), e o do Argo na secret `ARGOCD_WEBHOOK_
 
 ### Como o Argo confere o aviso
 
-```
-git push na main ──▶ GitHub: POST /api/webhook + X-Hub-Signature-256 = HMAC-SHA256(corpo, segredo)
-                         ──▶ NGINX (só esse caminho é público) ──▶ argocd-server
-                               1. recalcula a assinatura; se não bater, descarta
-                               2. acha as Applications deste repo e desta branch
-                               3. manda reler o git agora
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "IBM Plex Sans, Segoe UI, sans-serif", "fontSize": "14px", "lineColor": "#6d7772", "primaryTextColor": "#1d2421", "clusterBkg": "transparent", "clusterBorder": "#8a8880", "titleColor": "#6d7772", "edgeLabelBackground": "#f6f7f5"}}}%%
+flowchart LR
+  push["<b>git push</b><br/>na main"]:::git
+  gh["<b>GitHub</b><br/>POST + X-Hub-Signature-256"]:::git
+  nginx["<b>NGINX</b><br/>só /api/webhook é público"]:::k8s
+  argo{"<b>argocd-server</b><br/>assinatura confere?"}:::k8s
+  drop["descarta"]:::ext
+  apps["<b>Applications</b><br/>deste repo e branch"]:::k8s
+  push --> gh --> nginx --> argo
+  argo -->|não| drop
+  argo -->|sim| apps
+  apps -->|relê o git agora| apps
+  classDef ext fill:#ecebe6,stroke:#8a8880,color:#3f3e3a,stroke-width:1.5px
+  classDef git fill:#ecebfd,stroke:#5a50c0,color:#3a3290,stroke-width:1.5px
+  classDef k8s fill:#e2f3ec,stroke:#1a7a5e,color:#0d4f3c,stroke-width:1.5px
+  classDef vault fill:#fdf3d8,stroke:#a8740a,color:#6b4700,stroke-width:1.5px
+  classDef vpn fill:#e4eefb,stroke:#2f64b3,color:#1d4683,stroke-width:1.5px
 ```
 
 - O segredo é o mesmo nos webhooks deste repo e do `config` e na `argocd-secret` do cluster. Ele vem da
@@ -124,8 +179,19 @@ git push na main ──▶ GitHub: POST /api/webhook + X-Hub-Signature-256 = HMA
 Duas casas, com papéis separados. O GitHub guarda só o que o Ansible precisa para montar o servidor. Tudo o
 que os apps usam fica no Vault, e as imagens não sabem que ele existe.
 
-```
-Vault  secret/<grupo>/<app>/<peça>  ──ESO──▶  Secret  ──envFrom──▶  variáveis do container
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "IBM Plex Sans, Segoe UI, sans-serif", "fontSize": "14px", "lineColor": "#6d7772", "primaryTextColor": "#1d2421", "clusterBkg": "transparent", "clusterBorder": "#8a8880", "titleColor": "#6d7772", "edgeLabelBackground": "#f6f7f5"}}}%%
+flowchart LR
+  vault[("<b>Vault</b><br/>secret/&lt;grupo&gt;/&lt;app&gt;/&lt;peça&gt;")]:::vault
+  eso["<b>External Secrets</b><br/>login Kubernetes"]:::vault
+  sec["<b>Secret</b><br/>do namespace"]:::k8s
+  pod["<b>container</b><br/>só variáveis de ambiente"]:::k8s
+  vault -->|lê| eso -->|cria| sec -->|envFrom| pod
+  classDef ext fill:#ecebe6,stroke:#8a8880,color:#3f3e3a,stroke-width:1.5px
+  classDef git fill:#ecebfd,stroke:#5a50c0,color:#3a3290,stroke-width:1.5px
+  classDef k8s fill:#e2f3ec,stroke:#1a7a5e,color:#0d4f3c,stroke-width:1.5px
+  classDef vault fill:#fdf3d8,stroke:#a8740a,color:#6b4700,stroke-width:1.5px
+  classDef vpn fill:#e4eefb,stroke:#2f64b3,color:#1d4683,stroke-width:1.5px
 ```
 
 | Caminho no Vault | Secret | Usa |

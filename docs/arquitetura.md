@@ -64,10 +64,7 @@ sequenceDiagram
 
   V->>A: tag v0.7.0
   A->>G: push :0.7.0 (amd64 + arm64)
-  loop a cada ~2 min
-    IU->>G: tem tag nova?
-  end
-  G-->>IU: 0.7.0
+  G->>IU: webhook package: 0.7.0 (na hora)
   IU->>GO: commit newTag 0.6.0 → 0.7.0 (main)
   GO->>AR: webhook do push (na hora)
   AR->>C: Deployment com :0.7.0
@@ -78,14 +75,14 @@ sequenceDiagram
   Note over C: pod novo pronto, o antigo sai
 ```
 
-**O webhook não avisa de tag nova.** O GHCR não avisa ninguém quando uma imagem sai. Quem descobre é o Image
-Updater, perguntando ao GHCR. Ele transforma "saiu imagem nova" em um commit, e é **esse commit** que dispara
-o webhook do Argo.
+**Dois webhooks em sequência.** Quando a imagem sai, o GitHub manda o evento `package` da org para o Image
+Updater, que transforma "saiu imagem nova" em um commit. **Esse commit** dispara o webhook `push` do Argo. Os
+dois pollings (~2 min no Image Updater, ~3 min no Argo) ficam só de reserva.
 
 | Quem | Escuta | Como fica sabendo | Faz |
 |---|---|---|---|
 | GitHub Actions | a tag no repo do app | evento de push da tag | testa, builda e publica a imagem |
-| Image Updater | as tags no GHCR | pergunta a cada ~2 min | commit do `newTag` neste repo |
+| Image Updater | os pacotes da org no GHCR | webhook `package` da org na hora; polling de ~2 min como reserva | commit do `newTag` neste repo |
 | Argo CD | a `main` deste repo e do `config` | webhook na hora; polling de ~3 min como reserva | deixa o cluster igual ao git |
 | containerd | o Deployment do nó | o kubelet manda subir o pod | pede a imagem ao zot |
 | zot | os pedidos do containerd | pedido (onDemand) e uma conferência a cada 6 h | busca no GHCR o que não tem e guarda |
@@ -94,9 +91,21 @@ o webhook do Argo.
 - **Voltar uma versão:** reverter o commit do Image Updater, ou trocar o `newTag` por PR.
 - **Pacote novo nasce privado no GHCR.** Na primeira release de um app, marque o pacote como público em
   *Package settings*, senão o Image Updater e o zot recebem `denied`.
+- **Uma release gera vários avisos `package`:** um por tag publicada (`-amd64`, `-arm64`, `buildcache-*` e
+  `X.Y.Z`). Todos respondem 200, e só a `X.Y.Z` vira commit.
 - **Se o zot cair,** o containerd vai direto ao GHCR. O `registries.yaml` do k3s só diz "tente o zot antes".
 
-## Webhook do Argo
+## Webhooks
+
+| Webhook | Onde no GitHub | Evento | Quem recebe |
+|---|---|---|---|
+| `https://image-updater.nostradamus.vinicius-gpl.com/webhook?type=ghcr.io` | org `acerola-labs` | `package` | Image Updater |
+| `https://argo.nostradamus.vinicius-gpl.com/api/webhook` | repos `acerola-gitops` e `config` | `push` | Argo CD |
+
+Os dois só abrem a rota do webhook para a internet; o resto fica na VPN. O segredo do Image Updater fica no
+Vault (`platform/image-updater/webhook`), e o do Argo na secret `ARGOCD_WEBHOOK_SECRET` do `config`.
+
+### Como o Argo confere o aviso
 
 ```
 git push na main ──▶ GitHub: POST /api/webhook + X-Hub-Signature-256 = HMAC-SHA256(corpo, segredo)
@@ -122,7 +131,8 @@ Vault  secret/<grupo>/<app>/<peça>  ──ESO──▶  Secret  ──envFrom�
 | Caminho no Vault | Secret | Usa |
 |---|---|---|
 | `platform/zot/htpasswd` | `zot/zot-htpasswd` | login da UI do zot |
-| `platform/argocd/image-updater` | `argocd/git-creds` | push do Image Updater neste repo |
+| `platform/image-updater/git` | `argocd/git-creds` | commit do Image Updater neste repo |
+| `platform/image-updater/webhook` | `argocd/argocd-image-updater-secret` | assinatura do webhook do GHCR |
 | `platform/vault/backup` | `vault/vault-backup` | snapshot diário do Vault no R2 |
 | `acerola/sync/server` | `acerola/acerola-sync` | server do Sync |
 | `acerola/sync/postgres` | `acerola/acerola-sync-postgres` | Postgres do Sync (e o `DATABASE_URL`) |
@@ -157,3 +167,4 @@ pod, por isso cada app precisa de um servidor HTTP próprio.
 | `vault.nostradamus.vinicius-gpl.com` | Vault | VPN |
 | `headlamp.nostradamus.vinicius-gpl.com` | Headlamp | VPN |
 | `registry.nostradamus.vinicius-gpl.com` | zot (UI) | público com login |
+| `image-updater.nostradamus.vinicius-gpl.com` | webhook do Image Updater (só `/webhook`) | público |

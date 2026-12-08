@@ -8,6 +8,13 @@ ficam os segredos. O como fazer de cada app está no [README](../README.md).
 ```mermaid
 %%{init: {"theme": "base", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55}, "themeVariables": {"fontFamily": "IBM Plex Sans, Segoe UI, sans-serif", "fontSize": "15px", "lineColor": "#8a948f", "textColor": "#7d8783", "tertiaryTextColor": "#3f3e3a", "edgeLabelBackground": "#ecebe6", "clusterBkg": "transparent", "clusterBorder": "#8a948f", "titleColor": "#8a948f", "signalColor": "#8a948f", "signalTextColor": "#8a948f", "labelTextColor": "#8a948f", "loopTextColor": "#8a948f", "actorBkg": "#ecebfd", "actorBorder": "#5a50c0", "actorTextColor": "#3a3290", "actorLineColor": "#8a948f", "noteBkgColor": "#fdf3d8", "noteBorderColor": "#a8740a", "noteTextColor": "#6b4700", "sequenceNumberColor": "#ffffff", "primaryColor": "#1a7a5e"}}}%%
 flowchart TB
+  subgraph github[" GitHub "]
+    direction LR
+    code["<b>repos dos apps</b><br/>tag de release"]:::git
+    ghcr[("<b>GHCR</b><br/>imagens")]:::git
+    gitops["<b>acerola-gitops</b><br/>manifests"]:::git
+  end
+
   user(["<b>Usuários</b><br/>internet"]):::ext
   you(["<b>Você</b><br/>PC na VPN"]):::vpn
 
@@ -18,32 +25,24 @@ flowchart TB
   end
 
   subgraph hetzner[" Hetzner · nostradamus · k3s "]
-    direction LR
+    direction TB
+    iu["<b>Image Updater</b>"]:::k8s
+    zot[("<b>zot</b><br/>espelho do GHCR")]:::k8s
+    argo["<b>Argo CD</b>"]:::k8s
+    vault[("<b>Vault</b><br/>+ External Secrets")]:::vault
     nginx["<b>NGINX Ingress</b><br/>80/443 · cert-manager"]:::k8s
     apps["<b>namespace acerola</b><br/>hub · brand · reader-docs<br/>reader-relay · sync · Postgres"]:::k8s
-    argo["<b>Argo CD</b><br/>+ Image Updater"]:::k8s
-    vault[("<b>Vault</b><br/>+ External Secrets")]:::vault
-    zot[("<b>zot</b><br/>espelho do GHCR")]:::k8s
   end
 
-  subgraph github[" GitHub "]
-    direction LR
-    code["<b>repos dos apps</b><br/>tag de release"]:::git
-    ghcr[("<b>GHCR</b><br/>imagens")]:::git
-    gitops["<b>acerola-gitops</b><br/>manifests"]:::git
-  end
-
-  user -->|"*.acerola.app"| nginx
-  you -.->|VPN| nb
-  nb -.->|"painéis *.nostradamus"| nginx
-  nginx --> apps
   code -->|Actions| ghcr
-  ghcr ==>|webhook package| argo
-  argo -->|commit newTag| gitops
-  gitops ==>|webhook push| argo
-  argo -->|aplica| apps
-  ghcr -->|pull| zot --> apps
+  ghcr ==>|1 · webhook package| iu
+  iu -->|2 · commit newTag| gitops
+  gitops ==>|3 · webhook push| argo
+  argo -->|4 · aplica| apps
+  ghcr -->|pull| zot -->|imagem| apps
   vault -->|Secret| apps
+  you -.->|VPN| nb -.->|"painéis *.nostradamus"| nginx
+  user -->|"*.acerola.app"| nginx --> apps
   classDef ext fill:#ecebe6,stroke:#8a8880,color:#3f3e3a,stroke-width:1.5px
   classDef git fill:#ecebfd,stroke:#5a50c0,color:#3a3290,stroke-width:1.5px
   classDef k8s fill:#e2f3ec,stroke:#1a7a5e,color:#0d4f3c,stroke-width:1.5px

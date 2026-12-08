@@ -4,14 +4,18 @@ Manifests Kubernetes dos apps Acerola, aplicados pelo Argo CD no k3s do hetzner.
 só publicam a imagem no GHCR. Tudo o que é de servidor fica aqui: deploy, domínio, banco e backup. Os
 segredos ficam no Vault, e aqui fica só qual segredo cada app recebe.
 
+```mermaid
+flowchart LR
+  repo[repo do app] -->|tag de release| actions[GitHub Actions]
+  actions -->|push X.Y.Z| ghcr[(ghcr.io/acerola-labs/imagem)]
+  ghcr -->|webhook package| iu[Image Updater]
+  iu -->|commit do newTag na main| gitops[acerola-gitops]
+  gitops -->|webhook push| argo[Argo CD]
+  argo --> k3s[k3s · namespace acerola]
 ```
-repo do app ── tag de release ──▶ GitHub Actions ──▶ ghcr.io/acerola-labs/<imagem>:X.Y.Z
-                                                              │
-                         Image Updater (olha o GHCR) ◀────────┘
-                                   │ commit do newTag na main
-                                   ▼
-                         acerola-gitops ──▶ Argo CD ──▶ k3s (namespace acerola)
-```
+
+O desenho completo (release passo a passo, quem escuta o quê, webhook e segredos) está em
+[`docs/arquitetura.md`](docs/arquitetura.md).
 
 ## Apps
 
@@ -39,14 +43,15 @@ dele (`postgres.yaml`) e o backup diário (`backup.yaml`).
 - **[`argocd/`](argocd/):** uma Application por app (`applications.yaml`) e o `ImageUpdater`
   (`image-updater.yaml`). A Application raiz que aplica esta pasta fica no `vinicius-gpl/config`, que é quem
   instala o k3s, o Argo CD, o Image Updater, o Vault e o External Secrets Operator.
-- **Versão nova:**
+- **Versão nova (ninguém edita manifest na mão):**
   1. Uma tag de release no repositório do app publica `X.Y.Z` no GHCR.
-  2. O Image Updater vê a tag e grava o `newTag` no `kustomization.yaml` do app, com um commit na `main`.
-  3. O Argo CD aplica.
-  4. Para voltar de versão, troque o `newTag` por PR.
+  2. O GitHub avisa o Image Updater pelo webhook `package` da org (o polling de ~2 min fica de reserva), e
+     ele grava o `newTag` no `kustomization.yaml` do app, com um commit na `main`.
+  3. O push desse commit dispara o webhook, e o Argo CD aplica na hora.
+  4. Para voltar de versão, reverta esse commit ou troque o `newTag` por PR.
 - **Só `X.Y.Z` vale:** as tags por arquitetura (`X.Y.Z-amd64`), de alpha e beta e de cache ficam de fora.
 - **Escrita do Image Updater:** usa um token fine-grained do GitHub com escrita **só neste repositório**,
-  por HTTPS. Ele fica no Vault (`secret/platform/argocd-image-updater`), e o ESO o entrega na Secret
+  por HTTPS. Ele fica no Vault (`secret/platform/image-updater/git`), e o ESO o entrega na Secret
   `argocd/git-creds`. O token expira: renove no GitHub e grave o novo no Vault. A `main` aceita o push dessa chave, e o resto entra por PR (`develop` → `main`).
 - **TLS:** cert-manager (ClusterIssuer `letsencrypt`, DNS-01 na Cloudflare). O token da Cloudflare do cluster
   precisa da zona `acerola.app`.

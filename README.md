@@ -5,13 +5,33 @@ só publicam a imagem no GHCR. Tudo o que é de servidor fica aqui: deploy, dom�
 segredos ficam no Vault, e aqui fica só qual segredo cada app recebe.
 
 ```mermaid
-flowchart LR
-  repo[repo do app] -->|tag de release| actions[GitHub Actions]
-  actions -->|push X.Y.Z| ghcr[(ghcr.io/acerola-labs/imagem)]
-  ghcr -->|webhook package| iu[Image Updater]
-  iu -->|commit do newTag na main| gitops[acerola-gitops]
-  gitops -->|webhook push| argo[Argo CD]
-  argo --> k3s[k3s · namespace acerola]
+%%{init: {"theme": "base", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55}, "themeVariables": {"fontFamily": "IBM Plex Sans, Segoe UI, sans-serif", "fontSize": "15px", "lineColor": "#8a948f", "textColor": "#7d8783", "tertiaryTextColor": "#3f3e3a", "edgeLabelBackground": "#ecebe6", "clusterBkg": "transparent", "clusterBorder": "#8a948f", "titleColor": "#8a948f", "signalColor": "#8a948f", "signalTextColor": "#8a948f", "labelTextColor": "#8a948f", "loopTextColor": "#8a948f", "actorBkg": "#ecebfd", "actorBorder": "#5a50c0", "actorTextColor": "#3a3290", "actorLineColor": "#8a948f", "noteBkgColor": "#fdf3d8", "noteBorderColor": "#a8740a", "noteTextColor": "#6b4700", "sequenceNumberColor": "#ffffff", "primaryColor": "#1a7a5e"}}}%%
+flowchart TB
+  subgraph gh[" GitHub "]
+    direction LR
+    repo["<b>repo do app</b><br/>tag vX.Y.Z"]:::git
+    actions["<b>Actions</b><br/>amd64 + arm64"]:::git
+    ghcr[("<b>GHCR</b><br/>imagem:X.Y.Z")]:::git
+    gitops["<b>acerola-gitops</b><br/>newTag no kustomization"]:::git
+  end
+  subgraph k3s[" k3s · Hetzner "]
+    direction LR
+    iu["<b>Image Updater</b>"]:::k8s
+    argo["<b>Argo CD</b>"]:::k8s
+    apps["<b>namespace acerola</b><br/>pod novo, sem downtime"]:::k8s
+  end
+  repo -->|tag| actions -->|push| ghcr
+  ghcr ==>|1 · webhook package| iu
+  iu -->|2 · commit na main| gitops
+  gitops ==>|3 · webhook push| argo
+  argo -->|4 · aplica| apps
+  classDef ext fill:#ecebe6,stroke:#8a8880,color:#3f3e3a,stroke-width:1.5px
+  classDef git fill:#ecebfd,stroke:#5a50c0,color:#3a3290,stroke-width:1.5px
+  classDef k8s fill:#e2f3ec,stroke:#1a7a5e,color:#0d4f3c,stroke-width:1.5px
+  classDef vault fill:#fdf3d8,stroke:#a8740a,color:#6b4700,stroke-width:1.5px
+  classDef vpn fill:#e4eefb,stroke:#2f64b3,color:#1d4683,stroke-width:1.5px
+  style gh fill:transparent,stroke:#5a50c0,stroke-dasharray:6 4
+  style k3s fill:transparent,stroke:#1a7a5e,stroke-dasharray:6 4
 ```
 
 O desenho completo (release passo a passo, quem escuta o quê, webhook e segredos) está em
@@ -62,8 +82,19 @@ dele (`postgres.yaml`) e o backup diário (`backup.yaml`).
 `compose.yml` dá quando roda local. Quem busca no Vault é o External Secrets Operator (ESO), do lado do
 cluster:
 
-```
-Vault  secret/acerola/<app>/<peça>  ──ESO──▶  Secret  ──envFrom──▶  variáveis do container
+```mermaid
+%%{init: {"theme": "base", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55}, "themeVariables": {"fontFamily": "IBM Plex Sans, Segoe UI, sans-serif", "fontSize": "15px", "lineColor": "#8a948f", "textColor": "#7d8783", "tertiaryTextColor": "#3f3e3a", "edgeLabelBackground": "#ecebe6", "clusterBkg": "transparent", "clusterBorder": "#8a948f", "titleColor": "#8a948f", "signalColor": "#8a948f", "signalTextColor": "#8a948f", "labelTextColor": "#8a948f", "loopTextColor": "#8a948f", "actorBkg": "#ecebfd", "actorBorder": "#5a50c0", "actorTextColor": "#3a3290", "actorLineColor": "#8a948f", "noteBkgColor": "#fdf3d8", "noteBorderColor": "#a8740a", "noteTextColor": "#6b4700", "sequenceNumberColor": "#ffffff", "primaryColor": "#1a7a5e"}}}%%
+flowchart LR
+  vault[("<b>Vault</b><br/>secret/&lt;grupo&gt;/&lt;app&gt;/&lt;peça&gt;")]:::vault
+  eso["<b>External Secrets</b><br/>login Kubernetes"]:::vault
+  sec["<b>Secret</b><br/>do namespace"]:::k8s
+  pod["<b>container</b><br/>só variáveis de ambiente"]:::k8s
+  vault -->|lê| eso -->|cria| sec -->|envFrom| pod
+  classDef ext fill:#ecebe6,stroke:#8a8880,color:#3f3e3a,stroke-width:1.5px
+  classDef git fill:#ecebfd,stroke:#5a50c0,color:#3a3290,stroke-width:1.5px
+  classDef k8s fill:#e2f3ec,stroke:#1a7a5e,color:#0d4f3c,stroke-width:1.5px
+  classDef vault fill:#fdf3d8,stroke:#a8740a,color:#6b4700,stroke-width:1.5px
+  classDef vpn fill:#e4eefb,stroke:#2f64b3,color:#1d4683,stroke-width:1.5px
 ```
 
 - Cada app com segredo tem um `external-secret.yaml`. Ele diz qual caminho do Vault vira qual Secret. As

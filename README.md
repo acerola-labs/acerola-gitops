@@ -6,25 +6,25 @@ segredos ficam no Vault, e aqui fica só qual segredo cada app recebe.
 
 ```mermaid
 %%{init: {"theme": "base", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55}, "themeVariables": {"fontFamily": "IBM Plex Sans, Segoe UI, sans-serif", "fontSize": "15px", "lineColor": "#8a948f", "textColor": "#7d8783", "tertiaryTextColor": "#3f3e3a", "edgeLabelBackground": "#ecebe6", "clusterBkg": "transparent", "clusterBorder": "#8a948f", "titleColor": "#8a948f", "signalColor": "#8a948f", "signalTextColor": "#8a948f", "labelTextColor": "#8a948f", "loopTextColor": "#8a948f", "actorBkg": "#ecebfd", "actorBorder": "#5a50c0", "actorTextColor": "#3a3290", "actorLineColor": "#8a948f", "noteBkgColor": "#fdf3d8", "noteBorderColor": "#a8740a", "noteTextColor": "#6b4700", "sequenceNumberColor": "#ffffff", "primaryColor": "#1a7a5e"}}}%%
-flowchart LR
+flowchart TB
   subgraph gh[" GitHub "]
-    direction TB
+    direction LR
     repo["<b>repo do app</b><br/>tag vX.Y.Z"]:::git
     actions["<b>Actions</b><br/>amd64 + arm64"]:::git
-    ghcr[("<b>GHCR</b><br/>acerola-labs/imagem:X.Y.Z")]:::git
+    ghcr[("<b>GHCR</b><br/>imagem:X.Y.Z")]:::git
     gitops["<b>acerola-gitops</b><br/>newTag no kustomization"]:::git
   end
   subgraph k3s[" k3s · Hetzner "]
-    direction TB
+    direction LR
     iu["<b>Image Updater</b>"]:::k8s
     argo["<b>Argo CD</b>"]:::k8s
     apps["<b>namespace acerola</b><br/>pod novo, sem downtime"]:::k8s
   end
   repo -->|tag| actions -->|push| ghcr
-  ghcr == "webhook package" ==> iu
-  iu -->|commit na main| gitops
-  gitops == "webhook push" ==> argo
-  argo -->|aplica| apps
+  ghcr ==>|1 · webhook package| iu
+  iu -->|2 · commit na main| gitops
+  gitops ==>|3 · webhook push| argo
+  argo -->|4 · aplica| apps
   classDef ext fill:#ecebe6,stroke:#8a8880,color:#3f3e3a,stroke-width:1.5px
   classDef git fill:#ecebfd,stroke:#5a50c0,color:#3a3290,stroke-width:1.5px
   classDef k8s fill:#e2f3ec,stroke:#1a7a5e,color:#0d4f3c,stroke-width:1.5px

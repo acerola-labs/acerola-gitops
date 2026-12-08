@@ -7,18 +7,18 @@ ficam os segredos. O como fazer de cada app está no [README](../README.md).
 
 ```mermaid
 %%{init: {"theme": "base", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55}, "themeVariables": {"fontFamily": "IBM Plex Sans, Segoe UI, sans-serif", "fontSize": "15px", "lineColor": "#8a948f", "textColor": "#7d8783", "tertiaryTextColor": "#3f3e3a", "edgeLabelBackground": "#ecebe6", "clusterBkg": "transparent", "clusterBorder": "#8a948f", "titleColor": "#8a948f", "signalColor": "#8a948f", "signalTextColor": "#8a948f", "labelTextColor": "#8a948f", "loopTextColor": "#8a948f", "actorBkg": "#ecebfd", "actorBorder": "#5a50c0", "actorTextColor": "#3a3290", "actorLineColor": "#8a948f", "noteBkgColor": "#fdf3d8", "noteBorderColor": "#a8740a", "noteTextColor": "#6b4700", "sequenceNumberColor": "#ffffff", "primaryColor": "#1a7a5e"}}}%%
-flowchart LR
+flowchart TB
   user(["<b>Usuários</b><br/>internet"]):::ext
   you(["<b>Você</b><br/>PC na VPN"]):::vpn
 
   subgraph oracle[" Oracle · vivy "]
-    direction TB
+    direction LR
     nb["<b>NetBird server</b><br/>a VPN"]:::vpn
     caddy["<b>Caddy de borda</b>"]:::ext
   end
 
   subgraph hetzner[" Hetzner · nostradamus · k3s "]
-    direction TB
+    direction LR
     nginx["<b>NGINX Ingress</b><br/>80/443 · cert-manager"]:::k8s
     apps["<b>namespace acerola</b><br/>hub · brand · reader-docs<br/>reader-relay · sync · Postgres"]:::k8s
     argo["<b>Argo CD</b><br/>+ Image Updater"]:::k8s
@@ -27,7 +27,7 @@ flowchart LR
   end
 
   subgraph github[" GitHub "]
-    direction TB
+    direction LR
     code["<b>repos dos apps</b><br/>tag de release"]:::git
     ghcr[("<b>GHCR</b><br/>imagens")]:::git
     gitops["<b>acerola-gitops</b><br/>manifests"]:::git

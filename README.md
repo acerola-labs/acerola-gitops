@@ -5,7 +5,7 @@ só publicam a imagem no GHCR. Tudo o que é de servidor fica aqui: deploy, dom�
 segredos ficam no Vault, e aqui fica só qual segredo cada app recebe.
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "IBM Plex Sans, Segoe UI, sans-serif", "fontSize": "14px", "lineColor": "#6d7772", "primaryTextColor": "#1d2421", "clusterBkg": "transparent", "clusterBorder": "#8a8880", "titleColor": "#6d7772", "edgeLabelBackground": "#f6f7f5"}}}%%
+%%{init: {"theme": "base", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55}, "themeVariables": {"fontFamily": "IBM Plex Sans, Segoe UI, sans-serif", "fontSize": "15px", "lineColor": "#8a948f", "textColor": "#7d8783", "tertiaryTextColor": "#3f3e3a", "edgeLabelBackground": "#ecebe6", "clusterBkg": "transparent", "clusterBorder": "#8a948f", "titleColor": "#8a948f", "signalColor": "#8a948f", "signalTextColor": "#8a948f", "labelTextColor": "#8a948f", "loopTextColor": "#8a948f", "actorBkg": "#ecebfd", "actorBorder": "#5a50c0", "actorTextColor": "#3a3290", "actorLineColor": "#8a948f", "noteBkgColor": "#fdf3d8", "noteBorderColor": "#a8740a", "noteTextColor": "#6b4700", "sequenceNumberColor": "#ffffff", "primaryColor": "#1a7a5e"}}}%%
 flowchart LR
   subgraph gh[" GitHub "]
     direction TB
@@ -83,7 +83,7 @@ dele (`postgres.yaml`) e o backup diário (`backup.yaml`).
 cluster:
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "IBM Plex Sans, Segoe UI, sans-serif", "fontSize": "14px", "lineColor": "#6d7772", "primaryTextColor": "#1d2421", "clusterBkg": "transparent", "clusterBorder": "#8a8880", "titleColor": "#6d7772", "edgeLabelBackground": "#f6f7f5"}}}%%
+%%{init: {"theme": "base", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55}, "themeVariables": {"fontFamily": "IBM Plex Sans, Segoe UI, sans-serif", "fontSize": "15px", "lineColor": "#8a948f", "textColor": "#7d8783", "tertiaryTextColor": "#3f3e3a", "edgeLabelBackground": "#ecebe6", "clusterBkg": "transparent", "clusterBorder": "#8a948f", "titleColor": "#8a948f", "signalColor": "#8a948f", "signalTextColor": "#8a948f", "labelTextColor": "#8a948f", "loopTextColor": "#8a948f", "actorBkg": "#ecebfd", "actorBorder": "#5a50c0", "actorTextColor": "#3a3290", "actorLineColor": "#8a948f", "noteBkgColor": "#fdf3d8", "noteBorderColor": "#a8740a", "noteTextColor": "#6b4700", "sequenceNumberColor": "#ffffff", "primaryColor": "#1a7a5e"}}}%%
 flowchart LR
   vault[("<b>Vault</b><br/>secret/&lt;grupo&gt;/&lt;app&gt;/&lt;peça&gt;")]:::vault
   eso["<b>External Secrets</b><br/>login Kubernetes"]:::vault

@@ -12,4 +12,4 @@ resources:
 # O Image Updater troca o newTag a cada release (argocd/image-updater.yaml).
 images:
   - name: ghcr.io/acerola-labs/acerola-relay
-    newTag: 0.1.3
+    newTag: 0.1.4

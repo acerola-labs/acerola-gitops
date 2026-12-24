@@ -37,7 +37,7 @@ spec:
     - namePattern: acerola-reader-relay
       images:
         - alias: relay
-          imageName: ghcr.io/acerola-labs/acerola-reader-relay
+          imageName: ghcr.io/acerola-labs/acerola-relay
     - namePattern: acerola-sync
       images:
         - alias: server

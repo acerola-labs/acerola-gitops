@@ -44,7 +44,7 @@ O desenho completo (release passo a passo, quem escuta o quê, webhook e segredo
 | [`acerola`](apps/acerola/) | `ghcr.io/acerola-labs/acerola` | `acerola.app` | 3000 | `/` |
 | [`acerola-brand`](apps/acerola-brand/) | `ghcr.io/acerola-labs/acerola-brand` | `brand.acerola.app` | 3000 | `/` |
 | [`acerola-reader-docs`](apps/acerola-reader-docs/) | `ghcr.io/acerola-labs/acerola-reader-docs` | `docs.reader.acerola.app` | 3000 | `/` |
-| [`acerola-reader-relay`](apps/acerola-reader-relay/) | `ghcr.io/acerola-labs/acerola-relay` | `relay.acerola.app` | 8080 | `/healthz` |
+| [`acerola-reader-relay`](apps/acerola-reader-relay/) | `ghcr.io/acerola-labs/acerola-relay` | `relay.reader.acerola.app`, `relay.acerola.app` | 8080 | `/healthz` |
 | [`acerola-sync`](apps/acerola-sync/) | `ghcr.io/acerola-labs/acerola-sync-server` | `api.sync.acerola.app` | 3010 | `/health` |
 
 O Crew é app local e não roda aqui.

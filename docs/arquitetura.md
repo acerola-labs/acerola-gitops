@@ -210,7 +210,8 @@ pod, por isso cada app precisa de um servidor HTTP próprio.
 | `acerola.app` | hub (o `www` faz 301 na Cloudflare) | público |
 | `brand.acerola.app` | brand book | público |
 | `docs.reader.acerola.app` | docs do Reader | público |
-| `relay.acerola.app` | relay iroh | público |
+| `relay.reader.acerola.app` | relay iroh | público |
+| `relay.acerola.app` | relay iroh (endereço antigo, dos apps já instalados) | público |
 | `api.sync.acerola.app` | API do Sync | público |
 | `argo.nostradamus.vinicius-gpl.com` | Argo CD (só o `/api/webhook` é público) | VPN |
 | `vault.nostradamus.vinicius-gpl.com` | Vault | VPN |

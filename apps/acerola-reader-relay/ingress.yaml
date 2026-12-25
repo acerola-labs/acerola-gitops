@@ -1,5 +1,7 @@
 # Público, com TLS do cert-manager (ClusterIssuer letsencrypt, DNS-01 na Cloudflare: o token precisa da
 # zona acerola.app).
+# relay.reader.acerola.app é o endereço oficial; relay.acerola.app continua porque é o que os apps já
+# instalados usam. Não tire enquanto houver versão antiga em uso.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -14,9 +16,20 @@ spec:
   ingressClassName: nginx
   tls:
     - hosts:
+        - relay.reader.acerola.app
         - relay.acerola.app
       secretName: acerola-reader-relay-tls
   rules:
+    - host: relay.reader.acerola.app
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: acerola-reader-relay
+                port:
+                  name: http
     - host: relay.acerola.app
       http:
         paths:
